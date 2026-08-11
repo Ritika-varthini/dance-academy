@@ -1,6 +1,6 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const cors = require("cors");
+const connectDB = require("./config/db");
 const createDefaultAdmin = require("./config/createAdmin");
 require("dotenv").config();
 
@@ -14,16 +14,16 @@ app.use("/api/users", require("./routes/UserRouter"));
 app.use("/api/admin", require("./routes/AdminRouter"));
 app.use("/api/students", require("./routes/StudentRouter"));
 
-// MongoDB
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(async () => {
-    console.log("Connected to MongoDB Atlas");
+const PORT = process.env.PORT || 5000;
 
-    await createDefaultAdmin();
+const start = async () => {
+  await connectDB();
 
-    app.listen(process.env.PORT || 5000, () => {
-      console.log(`Server running on ${process.env.PORT || 5000}`);
-    });
-  })
-  .catch((err) => console.log(err));
+  await createDefaultAdmin();
+
+  app.listen(PORT, () => {
+    console.log(`Server running on ${PORT}`);
+  });
+};
+
+start();
