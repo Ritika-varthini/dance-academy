@@ -1,4 +1,5 @@
-const User = require("../Models/User");
+const User = require("../models/user");
+const bcrypt = require("bcryptjs");
 
 // ================= GET ALL STUDENTS =================
 
@@ -41,7 +42,6 @@ const addStudent = async (req, res) => {
       });
     }
 
-    const bcrypt = require("bcryptjs");
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const student = await User.create({
@@ -138,6 +138,7 @@ const getStudentById = async (req, res) => {
 
 module.exports = {
   getStudents,
+  getStudentById,
   addStudent,
   updateStudent,
   deleteStudent,

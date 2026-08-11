@@ -1,4 +1,4 @@
-const User = require("../Models/User");
+const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -103,16 +103,14 @@ const loginUser = async (req, res) => {
     }
 
     // Compare password
-    console.log("========== LOGIN DEBUG ==========");
-console.log("Email entered:", email);
-console.log("Password entered:", password);
-console.log("Password length:", password.length);
-console.log("Stored hash:", user.password);
+    const match = await bcrypt.compare(password, user.password);
 
-const match = await bcrypt.compare(password, user.password);
-
-console.log("Password match:", match);
-console.log("================================");
+    if (!match) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid Email or Password",
+      });
+    }
 
     // Generate JWT Token
     const token = jwt.sign(
