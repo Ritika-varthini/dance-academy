@@ -1,143 +1,94 @@
-const User = require("../Models/User");
+const User = require("../models/user");
+const asyncHandler = require("../utils/asyncHandler");
+const { sendSuccess, sendError } = require("../utils/response");
+const { findMissingFields } = require("../utils/validate");
+const { hashPassword } = require("../utils/password");
 
 // ================= GET ALL STUDENTS =================
 
-const getStudents = async (req, res) => {
-  try {
-    const students = await User.find({ role: "student" }).select("-password");
+const getStudents = asyncHandler(async (req, res) => {
+  const students = await User.find({ role: "student" }).select("-password");
 
-    res.status(200).json({
-      success: true,
-      count: students.length,
-      students,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
+  return sendSuccess(res, 200, {
+    count: students.length,
+    students,
+  });
+});
+
+// ================= GET STUDENT BY ID =================
+
+const getStudentById = asyncHandler(async (req, res) => {
+  const student = await User.findById(req.params.id).select("-password");
+
+  if (!student) {
+    return sendError(res, 404, "Student not found");
   }
-};
+
+  return sendSuccess(res, 200, { student });
+});
 
 // ================= ADD STUDENT =================
 
-const addStudent = async (req, res) => {
-  try {
-    const { username, email, mobile, password } = req.body;
+const addStudent = asyncHandler(async (req, res) => {
+  const { username, email, mobile, password } = req.body;
 
-    if (!username || !email || !mobile || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
-    }
+  const missing = findMissingFields(req.body, [
+    "username",
+    "email",
+    "mobile",
+    "password",
+  ]);
 
-    const existingUser = await User.findOne({ email });
-
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: "Email already exists",
-      });
-    }
-
-    const bcrypt = require("bcryptjs");
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const student = await User.create({
-      username,
-      email,
-      mobile,
-      password: hashedPassword,
-      role: "student",
-    });
-
-    res.status(201).json({
-      success: true,
-      message: "Student Added Successfully",
-      student,
-    });
-
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
+  if (missing.length) {
+    return sendError(res, 400, "All fields are required");
   }
-};
+
+  const existingUser = await User.findOne({ email });
+
+  if (existingUser) {
+    return sendError(res, 400, "Email already exists");
+  }
+
+  const student = await User.create({
+    username,
+    email,
+    mobile,
+    password: await hashPassword(password),
+    role: "student",
+  });
+
+  return sendSuccess(res, 201, {
+    message: "Student Added Successfully",
+    student,
+  });
+});
 
 // ================= UPDATE STUDENT =================
 
-const updateStudent = async (req, res) => {
-  try {
+const updateStudent = asyncHandler(async (req, res) => {
+  const student = await User.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+  });
 
-    const student = await User.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-      }
-    );
-
-    res.status(200).json({
-      success: true,
-      message: "Student Updated Successfully",
-      student,
-    });
-
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
-};
+  return sendSuccess(res, 200, {
+    message: "Student Updated Successfully",
+    student,
+  });
+});
 
 // ================= DELETE STUDENT =================
 
-const deleteStudent = async (req, res) => {
-  try {
+const deleteStudent = asyncHandler(async (req, res) => {
+  await User.findByIdAndDelete(req.params.id);
 
-    await User.findByIdAndDelete(req.params.id);
-
-    res.status(200).json({
-      success: true,
-      message: "Student Deleted Successfully",
-    });
-
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
-};
-const getStudentById = async (req, res) => {
-  try {
-    const student = await User.findById(req.params.id).select("-password");
-
-    if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: "Student not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      student,
-    });
-
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
-};
+  return sendSuccess(res, 200, {
+    message: "Student Deleted Successfully",
+  });
+});
 
 module.exports = {
   getStudents,
+  getStudentById,
   addStudent,
   updateStudent,
   deleteStudent,

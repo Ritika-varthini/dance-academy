@@ -1,28 +1,19 @@
-const jwt = require("jsonwebtoken");
+const { sendError } = require("../utils/response");
+const { verifyToken } = require("../utils/token");
 
 const authMiddleware = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
     if (!authHeader) {
-      return res.status(401).json({
-        success: false,
-        message: "Access Denied. No Token Provided.",
-      });
+      return sendError(res, 401, "Access Denied. No Token Provided.");
     }
 
-    const token = authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = decoded;
+    req.user = verifyToken(authHeader.split(" ")[1]);
 
     next();
   } catch (err) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or Expired Token",
-    });
+    return sendError(res, 401, "Invalid or Expired Token");
   }
 };
 
