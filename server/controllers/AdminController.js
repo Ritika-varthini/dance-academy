@@ -1,42 +1,30 @@
-const adminLogin = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+const asyncHandler = require("../utils/asyncHandler");
+const ApiError = require("../utils/ApiError");
 
-    // Check empty fields
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and Password are required",
-      });
-    }
+const adminLogin = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
 
-    // Static Admin Credentials
-    const ADMIN_EMAIL = "admin@danceacademy.com";
-    const ADMIN_PASSWORD = "admin123";
-
-    if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid Admin Credentials",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Admin Login Successful",
-      admin: {
-        name: "Administrator",
-        email: ADMIN_EMAIL,
-      },
-    });
-
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  // Check empty fields
+  if (!email || !password) {
+    throw new ApiError(400, "Email and Password are required");
   }
-};
+
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@danceacademy.com";
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (email !== adminEmail || password !== adminPassword) {
+    throw new ApiError(401, "Invalid Admin Credentials");
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Admin Login Successful",
+    admin: {
+      name: "Administrator",
+      email: adminEmail,
+    },
+  });
+});
 
 module.exports = {
   adminLogin,
