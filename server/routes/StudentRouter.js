@@ -6,6 +6,7 @@ const adminMiddleware = require("../middleware/adminMiddleware");
 
 const {
   getStudents,
+  getStudentById,
   addStudent,
   updateStudent,
   deleteStudent,
