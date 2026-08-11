@@ -7,10 +7,11 @@ const {
 } = require("../controllers/UserController");
 
 const verifyToken = require("../middleware/authMiddleware");
+const authLimiter = require("../middleware/rateLimiter");
 
 // Public Routes
-router.post("/register", createUser);
-router.post("/login", loginUser);
+router.post("/register", authLimiter, createUser);
+router.post("/login", authLimiter, loginUser);
 
 // Protected Route
 router.get("/profile", verifyToken, (req, res) => {

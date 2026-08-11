@@ -1,6 +1,13 @@
-const User = require("../Models/User");
+const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MOBILE_REGEX = /^[0-9]{10,15}$/;
+const MIN_PASSWORD_LENGTH = 8;
+
+const isNonEmptyString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
 
 // ================= REGISTER =================
 
@@ -16,15 +23,38 @@ const createUser = async (req, res) => {
 
     // Validate fields
     if (
-      !username ||
-      !email ||
-      !mobile ||
-      !password ||
-      !confirmpassword
+      !isNonEmptyString(username) ||
+      !isNonEmptyString(email) ||
+      !isNonEmptyString(mobile) ||
+      !isNonEmptyString(password) ||
+      !isNonEmptyString(confirmpassword)
     ) {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email address",
+      });
+    }
+
+    if (!MOBILE_REGEX.test(mobile.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: "Mobile number must be 10 to 15 digits",
+      });
+    }
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
       });
     }
 
@@ -37,7 +67,7 @@ const createUser = async (req, res) => {
     }
 
     // Check existing user
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: normalizedEmail });
 
     if (existingUser) {
       return res.status(400).json({
@@ -47,13 +77,13 @@ const createUser = async (req, res) => {
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     // Create user
     const user = await User.create({
-      username,
-      email,
-      mobile,
+      username: username.trim(),
+      email: normalizedEmail,
+      mobile: mobile.trim(),
       password: hashedPassword,
       role: "student",
     });
@@ -71,9 +101,10 @@ const createUser = async (req, res) => {
     });
 
   } catch (err) {
+    console.error("createUser failed:", err);
     res.status(500).json({
       success: false,
-      message: err.message,
+      message: "Internal Server Error",
     });
   }
 };
@@ -85,7 +116,7 @@ const loginUser = async (req, res) => {
 
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
       return res.status(400).json({
         success: false,
         message: "Email and Password are required",
@@ -93,7 +124,7 @@ const loginUser = async (req, res) => {
     }
 
     // Find user
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user) {
       return res.status(401).json({
@@ -103,16 +134,14 @@ const loginUser = async (req, res) => {
     }
 
     // Compare password
-    console.log("========== LOGIN DEBUG ==========");
-console.log("Email entered:", email);
-console.log("Password entered:", password);
-console.log("Password length:", password.length);
-console.log("Stored hash:", user.password);
+    const match = await bcrypt.compare(password, user.password);
 
-const match = await bcrypt.compare(password, user.password);
-
-console.log("Password match:", match);
-console.log("================================");
+    if (!match) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid Email or Password",
+      });
+    }
 
     // Generate JWT Token
     const token = jwt.sign(
@@ -141,9 +170,10 @@ console.log("================================");
     });
 
   } catch (err) {
+    console.error("loginUser failed:", err);
     res.status(500).json({
       success: false,
-      message: err.message,
+      message: "Internal Server Error",
     });
   }
 };

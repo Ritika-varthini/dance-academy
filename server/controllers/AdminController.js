@@ -1,39 +1,65 @@
+const User = require("../models/user");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+
+const isNonEmptyString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
+
 const adminLogin = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     // Check empty fields
-    if (!email || !password) {
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
       return res.status(400).json({
         success: false,
         message: "Email and Password are required",
       });
     }
 
-    // Static Admin Credentials
-    const ADMIN_EMAIL = "admin@danceacademy.com";
-    const ADMIN_PASSWORD = "admin123";
+    const admin = await User.findOne({
+      email: email.trim().toLowerCase(),
+      role: "admin",
+    });
 
-    if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+    const match = admin
+      ? await bcrypt.compare(password, admin.password)
+      : false;
+
+    if (!match) {
       return res.status(401).json({
         success: false,
         message: "Invalid Admin Credentials",
       });
     }
 
+    const token = jwt.sign(
+      {
+        id: admin._id,
+        role: admin.role,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      }
+    );
+
     return res.status(200).json({
       success: true,
       message: "Admin Login Successful",
+      token,
       admin: {
-        name: "Administrator",
-        email: ADMIN_EMAIL,
+        _id: admin._id,
+        name: admin.username,
+        email: admin.email,
       },
     });
 
   } catch (error) {
+    console.error("adminLogin failed:", error);
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Internal Server Error",
     });
   }
 };

@@ -1,34 +1,40 @@
-const User = require("../Models/User");
+const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 
 const createDefaultAdmin = async () => {
   try {
-    const adminExists = await User.findOne({
-      email: "admin@danceacademy.com",
-    });
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
 
-    if (adminExists) {
-      console.log("✅ Admin already exists");
+    if (!email || !password) {
+      console.log(
+        "Skipping default admin creation: ADMIN_EMAIL and ADMIN_PASSWORD are not set"
+      );
       return;
     }
 
-    const password = "admin123";
-console.log("Creating admin with password:", password);
+    const normalizedEmail = email.trim().toLowerCase();
 
-const hashedPassword = await bcrypt.hash(password, 10);
-console.log("Hash:", hashedPassword);
+    const adminExists = await User.findOne({ email: normalizedEmail });
+
+    if (adminExists) {
+      console.log("Admin already exists");
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     await User.create({
-      username: "Administrator",
-      email: "admin@danceacademy.com",
-      mobile: "9999999999",
+      username: process.env.ADMIN_USERNAME || "Administrator",
+      email: normalizedEmail,
+      mobile: process.env.ADMIN_MOBILE || "9999999999",
       password: hashedPassword,
       role: "admin",
     });
 
-    console.log("✅ Default Admin Created");
+    console.log("Default Admin Created");
   } catch (err) {
-    console.log(err);
+    console.error("createDefaultAdmin failed:", err);
   }
 };
 
