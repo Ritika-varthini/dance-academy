@@ -1,8 +1,11 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const cors = require("cors");
-const createDefaultAdmin = require("./config/createAdmin");
 require("dotenv").config();
+
+const connectDB = require("./config/db");
+const validateEnv = require("./config/env");
+const createDefaultAdmin = require("./config/createAdmin");
+const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 
@@ -14,16 +17,35 @@ app.use("/api/users", require("./routes/UserRouter"));
 app.use("/api/admin", require("./routes/AdminRouter"));
 app.use("/api/students", require("./routes/StudentRouter"));
 
-// MongoDB
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(async () => {
-    console.log("Connected to MongoDB Atlas");
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-    await createDefaultAdmin();
+const start = async () => {
+  validateEnv();
 
-    app.listen(process.env.PORT || 5000, () => {
-      console.log(`Server running on ${process.env.PORT || 5000}`);
-    });
-  })
-  .catch((err) => console.log(err));
+  await connectDB();
+  await createDefaultAdmin();
+
+  const port = process.env.PORT || 5000;
+
+  app.listen(port, () => {
+    console.log(`Server running on ${port}`);
+  });
+};
+
+start().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+  process.exit(1);
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught exception:", err);
+  process.exit(1);
+});
+
+module.exports = app;
